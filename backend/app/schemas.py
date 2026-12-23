@@ -56,3 +56,11 @@ class MessageOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ChatRequest(BaseModel):
+    conversation_id: int
+    content: str = Field(..., min_length=1, max_length=8000)
+    model: Literal["flash", "v4 Pro"] = "flash"
+    enable_deep_think: bool = False
+    enable_web_search: bool = False
