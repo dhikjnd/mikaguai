@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, streamChat } from '../api'
 import type { Conversation, Message } from '../types'
 import MarkdownView from './MarkdownView'
+import ReasoningPanel from './ReasoningPanel'
 
 interface Props {
   conversation: Conversation | null
@@ -12,6 +13,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
+  const [enableDeepThink, setEnableDeepThink] = useState(false)
   const [error, setError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -60,10 +62,16 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
           conversation_id: conversation.id,
           content,
           model: 'flash',
-          enable_deep_think: false,
+          enable_deep_think: enableDeepThink,
           enable_web_search: false,
         },
         {
+          reasoning: ({ delta }) => {
+            setMessages((prev) =>
+              prev.map((m) => m.id === assistantMsg.id
+                ? { ...m, reasoning_content: (m.reasoning_content || '') + delta } : m),
+            )
+          },
           delta: ({ delta }) => {
             setMessages((prev) =>
               prev.map((m) => m.id === assistantMsg.id ? { ...m, content: m.content + delta } : m),
@@ -90,6 +98,14 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
         <h2 className="max-w-lg truncate text-sm font-medium text-gray-900">
           {conversation?.title ?? '选择一个会话开始对话'}
         </h2>
+        <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
+          className={`rounded-full border px-3 py-1 text-xs transition ${
+            enableDeepThink
+              ? 'border-brand bg-brand/10 font-medium text-brand'
+              : 'border-gray-200 text-gray-500 hover:border-gray-300'
+          }`}>
+          深度思考 {enableDeepThink ? '开' : '关'}
+        </button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -109,6 +125,10 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
                 </div>
               ) : (
                 <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-gray-100 bg-white px-5 py-3.5 shadow-sm">
+                  <ReasoningPanel
+                    content={msg.reasoning_content || ''}
+                    streaming={streaming && msg.id === assistantMsgId(messages)}
+                  />
                   <MarkdownView content={msg.content} streaming={streaming && msg.id === assistantMsgId(messages)} />
                 </div>
               )}
