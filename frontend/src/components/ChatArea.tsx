@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, streamChat } from '../api'
+import type { Conversation, Message, ModelId } from '../types'
+import MarkdownView from './MarkdownView'
+import ReasoningPanel from './ReasoningPanel'
+import SearchSources from './SearchSources'
+
+interface Props {
+  conversation: Conversation | null
+  onConversationTouched: () => void
+}
+
+export default function ChatArea({ conversation, onConversationTouched }: Props) {
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [streaming, setStreaming] = useState(false)
+  const [enableDeepThink, setEnableDeepThink] = useState(false)
+  const [model, setModel] = useState<ModelId>('flash')
+  const [enableWebSearch, setEnableWebSearch] = useState(false)
+  const [error, setError] = useState('')
+  const abortRef = useRef<AbortController | null>(null)
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    abortRef.current?.abort()
+    setStreaming(false)
+    setError('')
+    if (!conversation) {
+      setMessages([])
+      return
+    }
+    let cancelled = false
+    api.listMessages(conversation.id)
+      .then((rows) => { if (!cancelled) setMessages(rows) })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : '加载消息失败') })
+    return () => { cancelled = true }
+  }, [conversation?.id])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, streaming])
+
+  async function send() {
+    const content = input.trim()
+    if (!conversation || !content || streaming) return
+    setError('')
+    const now = new Date().toISOString()
+    const userMsg: Message = {
+      id: -Date.now(), conversation_id: conversation.id, role: 'user',
+      content, created_at: now,
+    }
+    const assistantMsg: Message = {
+      id: -Date.now() - 1, conversation_id: conversation.id, role: 'assistant',
+      content: '', created_at: now,
+    }
+    setMessages((prev) => [...prev, userMsg, assistantMsg])
+    setInput('')
+    setStreaming(true)
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    try {
+      await streamChat(
+        {
+          conversation_id: conversation.id,
+          content,
+          model,
+          enable_deep_think: enableDeepThink,
+          enable_web_search: enableWebSearch,
+        },
+        {
+          search: ({ sources, available }) => {
+            setMessages((prev) =>
+              prev.map((m) => m.id === assistantMsg.id
+                ? { ...m, search_sources: sources, search_available: available } : m),
+            )
+          },
+          reasoning: ({ delta }) => {
+            setMessages((prev) =>
+              prev.map((m) => m.id === assistantMsg.id
+                ? { ...m, reasoning_content: (m.reasoning_content || '') + delta } : m),
+            )
+          },
+          delta: ({ delta }) => {
+            setMessages((prev) =>
+              prev.map((m) => m.id === assistantMsg.id ? { ...m, content: m.content + delta } : m),
+            )
+          },
+          error: ({ message }) => setError(message || '生成失败'),
+        },
+        controller.signal,
+      )
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setError(err instanceof Error ? err.message : '网络异常')
+      }
+    } finally {
+      setStreaming(false)
+      abortRef.current = null
+      onConversationTouched()
+    }
+  }
+
+  return (
+    <main className="flex h-full flex-1 flex-col bg-[#f7f8fa]">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
+        <h2 className="max-w-lg truncate text-sm font-medium text-gray-900">
+          {conversation?.title ?? '选择一个会话开始对话'}
+        </h2>
+        <div className="flex items-center gap-2">
+          <select value={model} onChange={(e) => setModel(e.target.value as ModelId)}
+            aria-label="模型切换"
+            className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 outline-none focus:border-brand">
+            <option value="flash">flash</option>
+            <option value="v4 Pro">v4 Pro</option>
+          </select>
+          <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
+          className={`rounded-full border px-3 py-1 text-xs transition ${
+            enableDeepThink
+              ? 'border-brand bg-brand/10 font-medium text-brand'
+              : 'border-gray-200 text-gray-500 hover:border-gray-300'
+          }`}>
+          深度思考 {enableDeepThink ? '开' : '关'}
+          </button>
+          <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
+            className={`rounded-full border px-3 py-1 text-xs transition ${
+              enableWebSearch
+                ? 'border-brand bg-brand/10 font-medium text-brand'
+                : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}>
+            联网搜索 {enableWebSearch ? '开' : '关'}
+          </button>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="mx-auto max-w-3xl space-y-6">
+          {messages.length === 0 && (
+            <div className="pt-24 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-xl font-semibold text-white">D</div>
+              <h3 className="text-lg font-medium text-gray-800">有什么可以帮你？</h3>
+              <p className="mt-1 text-xs text-gray-500">支持 Markdown 流式输出</p>
+            </div>
+          )}
+          {messages.map((msg) => (
+            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              {msg.role === 'user' ? (
+                <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 text-sm text-white">
+                  {msg.content}
+                </div>
+              ) : (
+                <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-gray-100 bg-white px-5 py-3.5 shadow-sm">
+                  <SearchSources sources={msg.search_sources} available={msg.search_available} />
+                  <ReasoningPanel
+                    content={msg.reasoning_content || ''}
+                    streaming={streaming && msg.id === assistantMsgId(messages)}
+                  />
+                  <MarkdownView content={msg.content} streaming={streaming && msg.id === assistantMsgId(messages)} />
+                  {msg.model && <div className="mt-2 text-right text-[11px] text-gray-400">模型：{msg.model}</div>}
+                </div>
+              )}
+            </div>
+          ))}
+          {error && <div className="rounded-lg bg-red-50 px-4 py-2 text-xs text-red-600">{error}</div>}
+          <div ref={bottomRef} />
+        </div>
+      </div>
+
+      <div className="shrink-0 px-6 pb-5 pt-2">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-3 shadow-sm focus-within:border-brand">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
+            }}
+            rows={2}
+            placeholder={conversation ? '给 DeepSeek 发送消息，Enter 发送 / Shift+Enter 换行' : '请先新建或选择一个会话'}
+            disabled={!conversation}
+            className="w-full resize-none bg-transparent px-1 text-sm outline-none disabled:opacity-50"
+          />
+          <div className="flex justify-end pt-1">
+            {streaming ? (
+              <button type="button" onClick={() => abortRef.current?.abort()}
+                className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-200">
+                停止生成
+              </button>
+            ) : (
+              <button type="button" onClick={() => void send()} disabled={!conversation || !input.trim()}
+                className="rounded-lg bg-brand px-4 py-1.5 text-xs font-medium text-white hover:opacity-95 disabled:opacity-40">
+                发送
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function assistantMsgId(messages: Message[]): number {
+  const last = messages[messages.length - 1]
+  return last?.role === 'assistant' ? last.id : -1
+}
