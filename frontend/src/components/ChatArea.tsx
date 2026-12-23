@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, streamChat } from '../api'
-import type { Conversation, Message } from '../types'
+import type { Conversation, Message, ModelId } from '../types'
 import MarkdownView from './MarkdownView'
 import ReasoningPanel from './ReasoningPanel'
 
@@ -14,6 +14,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [enableDeepThink, setEnableDeepThink] = useState(false)
+  const [model, setModel] = useState<ModelId>('flash')
   const [error, setError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -61,7 +62,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
         {
           conversation_id: conversation.id,
           content,
-          model: 'flash',
+          model,
           enable_deep_think: enableDeepThink,
           enable_web_search: false,
         },
@@ -98,14 +99,22 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
         <h2 className="max-w-lg truncate text-sm font-medium text-gray-900">
           {conversation?.title ?? '选择一个会话开始对话'}
         </h2>
-        <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
+        <div className="flex items-center gap-2">
+          <select value={model} onChange={(e) => setModel(e.target.value as ModelId)}
+            aria-label="模型切换"
+            className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 outline-none focus:border-brand">
+            <option value="flash">flash</option>
+            <option value="v4 Pro">v4 Pro</option>
+          </select>
+          <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
           className={`rounded-full border px-3 py-1 text-xs transition ${
             enableDeepThink
               ? 'border-brand bg-brand/10 font-medium text-brand'
               : 'border-gray-200 text-gray-500 hover:border-gray-300'
           }`}>
           深度思考 {enableDeepThink ? '开' : '关'}
-        </button>
+          </button>
+        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -130,6 +139,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
                     streaming={streaming && msg.id === assistantMsgId(messages)}
                   />
                   <MarkdownView content={msg.content} streaming={streaming && msg.id === assistantMsgId(messages)} />
+                  {msg.model && <div className="mt-2 text-right text-[11px] text-gray-400">模型：{msg.model}</div>}
                 </div>
               )}
             </div>
