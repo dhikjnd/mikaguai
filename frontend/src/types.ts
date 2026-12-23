@@ -21,6 +21,7 @@ export interface Message {
   content: string
   reasoning_content?: string | null
   search_sources?: SearchSource[] | null
+  search_available?: boolean
   model?: string | null
   created_at: string
 }

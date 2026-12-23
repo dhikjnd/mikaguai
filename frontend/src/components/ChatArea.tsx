@@ -3,6 +3,7 @@ import { api, streamChat } from '../api'
 import type { Conversation, Message, ModelId } from '../types'
 import MarkdownView from './MarkdownView'
 import ReasoningPanel from './ReasoningPanel'
+import SearchSources from './SearchSources'
 
 interface Props {
   conversation: Conversation | null
@@ -15,6 +16,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
   const [streaming, setStreaming] = useState(false)
   const [enableDeepThink, setEnableDeepThink] = useState(false)
   const [model, setModel] = useState<ModelId>('flash')
+  const [enableWebSearch, setEnableWebSearch] = useState(false)
   const [error, setError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -64,9 +66,15 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
           content,
           model,
           enable_deep_think: enableDeepThink,
-          enable_web_search: false,
+          enable_web_search: enableWebSearch,
         },
         {
+          search: ({ sources, available }) => {
+            setMessages((prev) =>
+              prev.map((m) => m.id === assistantMsg.id
+                ? { ...m, search_sources: sources, search_available: available } : m),
+            )
+          },
           reasoning: ({ delta }) => {
             setMessages((prev) =>
               prev.map((m) => m.id === assistantMsg.id
@@ -114,6 +122,14 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
           }`}>
           深度思考 {enableDeepThink ? '开' : '关'}
           </button>
+          <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
+            className={`rounded-full border px-3 py-1 text-xs transition ${
+              enableWebSearch
+                ? 'border-brand bg-brand/10 font-medium text-brand'
+                : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}>
+            联网搜索 {enableWebSearch ? '开' : '关'}
+          </button>
         </div>
       </header>
 
@@ -134,6 +150,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
                 </div>
               ) : (
                 <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-gray-100 bg-white px-5 py-3.5 shadow-sm">
+                  <SearchSources sources={msg.search_sources} available={msg.search_available} />
                   <ReasoningPanel
                     content={msg.reasoning_content || ''}
                     streaming={streaming && msg.id === assistantMsgId(messages)}
