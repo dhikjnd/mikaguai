@@ -18,9 +18,23 @@ class FakeResponse:
         self.text = ""
         self._lines = lines
 
+    async def aread(self):
+        return b""
+
     async def aiter_lines(self):
         for line in self._lines:
             yield line
+
+
+class FakeStreamContext:
+    def __init__(self, response: FakeResponse):
+        self.response = response
+
+    async def __aenter__(self):
+        return self.response
+
+    async def __aexit__(self, *args):
+        return False
 
 
 def chunk(delta: dict, usage: dict | None = None) -> str:
@@ -37,16 +51,18 @@ class FakeClient:
     async def __aexit__(self, *args):
         return False
 
-    async def post(self, url, headers, json):
+    def stream(self, method, url, headers=None, json=None):
         self.calls.append(json)
-        return FakeResponse(
-            200,
-            [
-                chunk({"reasoning_content": "思考中"}),
-                chunk({"content": "回答"}),
-                chunk({}, {"prompt_tokens": 5, "completion_tokens": 2}),
-                "data: [DONE]",
-            ],
+        return FakeStreamContext(
+            FakeResponse(
+                200,
+                [
+                    chunk({"reasoning_content": "思考中"}),
+                    chunk({"content": "回答"}),
+                    chunk({}, {"prompt_tokens": 5, "completion_tokens": 2}),
+                    "data: [DONE]",
+                ],
+            )
         )
 
 
