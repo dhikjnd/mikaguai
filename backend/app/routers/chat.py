@@ -72,7 +72,7 @@ async def stream_chat_endpoint(
         .order_by(Message.id.asc())
         .limit(21)
     ).all()
-    history = [{"role": m.role, "content": m.content} for m in rows]
+    history = [{"role": m.role, "content": m.content} for m in rows if m.content.strip()]
 
     return StreamingResponse(
         _event_stream(
@@ -136,21 +136,38 @@ async def _event_stream(
     error: str | None = None
 
     try:
-        async for kind, value in stream_chat(history, model, enable_deep_think):
-            if kind == "reasoning":
-                reasoning_parts.append(str(value))
-                yield _sse("reasoning", {"delta": value})
-            elif kind == "delta":
-                content_parts.append(str(value))
-                yield _sse("delta", {"delta": value})
-            elif kind == "usage":
-                usage = value  # type: ignore[assignment]
-    except UpstreamError as exc:
-        error = str(exc)
-        yield _sse("error", {"message": error})
+        try:
+            async for kind, value in stream_chat(history, model, enable_deep_think):
+                if kind == "reasoning":
+                    reasoning_parts.append(str(value))
+                    yield _sse("reasoning", {"delta": value})
+                elif kind == "delta":
+                    content_parts.append(str(value))
+                    yield _sse("delta", {"delta": value})
+                elif kind == "usage":
+                    usage = value  # type: ignore[assignment]
+        except UpstreamError as exc:
+            error = str(exc)
+            yield _sse("error", {"message": error})
+    finally:
+        # 客户端中断或上游异常时也落库已生成部分，避免残留空占位记录
+        _persist_assistant(
+            conversation_id, user_id, assistant_id,
+            "".join(content_parts), "".join(reasoning_parts) or None, sources,
+        )
 
-    full_content = "".join(content_parts)
-    full_reasoning = "".join(reasoning_parts) or None
+    if error is None:
+        yield _sse("done", {"message_id": assistant_id, "usage": usage})
+
+
+def _persist_assistant(
+    conversation_id: int,
+    user_id: int,
+    assistant_id: int,
+    full_content: str,
+    full_reasoning: str | None,
+    sources: list[dict[str, str]],
+) -> None:
     with SessionLocal() as db:
         msg = db.get(Message, assistant_id)
         if msg is not None:
@@ -164,6 +181,3 @@ async def _event_stream(
         if conv is not None and conv.user_id == user_id:
             conv.updated_at = _now()
         db.commit()
-
-    if error is None:
-        yield _sse("done", {"message_id": assistant_id, "usage": usage})
