@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, streamChat } from '../api'
-import type { Conversation, Message, ModelId } from '../types'
+import type { Conversation, Message, ModelId, ReasoningLevel } from '../types'
 import MarkdownView from './MarkdownView'
+import ModelMenu from './ModelMenu'
 import ReasoningPanel from './ReasoningPanel'
 import SearchSources from './SearchSources'
 
 interface Props {
   conversation: Conversation | null
   onConversationTouched: () => void
+  onCreateConversation: () => void
 }
 
-export default function ChatArea({ conversation, onConversationTouched }: Props) {
+export default function ChatArea({ conversation, onConversationTouched, onCreateConversation }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
-  const [enableDeepThink, setEnableDeepThink] = useState(false)
+  const [reasoning, setReasoning] = useState<ReasoningLevel>('high')
   const [enableWebSearch, setEnableWebSearch] = useState(false)
   const [model, setModel] = useState<ModelId>('flash')
   const [error, setError] = useState('')
@@ -65,7 +67,8 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
           conversation_id: conversation.id,
           content,
           model,
-          enable_deep_think: enableDeepThink,
+          enable_deep_think: reasoning !== 'low',
+          reasoning_level: reasoning,
           enable_web_search: enableWebSearch,
         },
         {
@@ -151,7 +154,7 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
       </div>
 
       <div className="shrink-0 px-6 pb-5 pt-2">
-        <div className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-3 shadow-sm focus-within:border-brand">
+        <div className="mx-auto max-w-3xl rounded-[22px] border border-gray-200 bg-white px-3.5 pb-3 pt-3 shadow-sm focus-within:border-brand">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -159,32 +162,36 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
             }}
             rows={2}
-            placeholder={conversation ? '给 DeepSeek 发送消息，Enter 发送 / Shift+Enter 换行' : '请先新建或选择一个会话'}
+            placeholder={conversation ? '发消息给 DeepSeek，/ 调用指令，@ 文件或对话' : '请先新建或选择一个会话'}
             disabled={!conversation}
-            className="w-full resize-none bg-transparent px-1 text-sm outline-none disabled:opacity-50"
+            className="w-full resize-none bg-transparent px-1 text-sm outline-none placeholder:text-gray-400 disabled:opacity-50"
           />
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center justify-between pt-1.5">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
-                className={chipClass(enableDeepThink)}>
-                深度思考{enableDeepThink ? '（开）' : ''}
+              <button type="button" onClick={onCreateConversation} title="新建会话"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-50 hover:text-gray-800">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
               </button>
               <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
                 className={chipClass(enableWebSearch)}>
                 联网搜索{enableWebSearch ? '（开）' : ''}
               </button>
             </div>
-            <div className="flex items-center gap-2">
-              <select value={model} onChange={(e) => setModel(e.target.value as ModelId)}
-                aria-label="模型切换"
-                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 outline-none focus:border-brand">
-                <option value="flash">DeepSeek Flash ∨</option>
-                <option value="v4 Pro">DeepSeek V4 Pro ∨</option>
-              </select>
+            <div className="flex items-center gap-1.5">
+              <ModelMenu
+                model={model}
+                onModelChange={setModel}
+                reasoning={reasoning}
+                onReasoningChange={setReasoning}
+                webSearch={enableWebSearch}
+                onWebSearchChange={setEnableWebSearch}
+              />
               {streaming ? (
                 <button type="button" onClick={() => abortRef.current?.abort()}
                   title="停止生成"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700 text-white hover:bg-gray-800">
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:opacity-90">
                   <span className="block h-2.5 w-2.5 rounded-sm bg-white" />
                 </button>
               ) : (

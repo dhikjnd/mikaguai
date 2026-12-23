@@ -63,4 +63,5 @@ class ChatRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=8000)
     model: Literal["flash", "v4 Pro"] = "flash"
     enable_deep_think: bool = False
+    reasoning_level: Literal["low", "high", "max"] | None = None
     enable_web_search: bool = False

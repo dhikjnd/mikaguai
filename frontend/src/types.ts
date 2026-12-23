@@ -1,4 +1,5 @@
 export type ModelId = 'flash' | 'v4 Pro'
+export type ReasoningLevel = 'low' | 'high' | 'max'
 
 export interface Conversation {
   id: number
@@ -31,6 +32,7 @@ export interface ChatRequest {
   content: string
   model: ModelId
   enable_deep_think: boolean
+  reasoning_level?: ReasoningLevel
   enable_web_search: boolean
 }
 

@@ -182,6 +182,24 @@ class ChatApiTest(unittest.TestCase):
             self.assertEqual(len(msgs), 1)
             self.assertEqual(msgs[0].role, "user")
 
+    def test_05_reasoning_level_mapping(self):
+        conv_id = self._create_conv()
+        captured: list[bool] = []
+
+        async def capture_stream(history, model, enable_deep_think=False):
+            captured.append(enable_deep_think)
+            yield ("delta", "ok")
+
+        with patch("app.routers.chat.stream_chat", capture_stream):
+            for level in ("low", "high", "max"):
+                r = self.client.post(
+                    "/api/chat/stream",
+                    json={"conversation_id": conv_id, "content": "hi", "reasoning_level": level},
+                    headers=self.headers_a,
+                )
+                self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(captured, [False, True, True])
+
 
 if __name__ == "__main__":
     unittest.main()

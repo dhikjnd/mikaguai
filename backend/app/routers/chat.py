@@ -74,6 +74,14 @@ async def stream_chat_endpoint(
     ).all()
     history = [{"role": m.role, "content": m.content} for m in rows if m.content.strip()]
 
+    level = payload.reasoning_level
+    thinking_enabled = payload.enable_deep_think if level is None else level in ("high", "max")
+    if level == "max":
+        history = [
+            {"role": "system", "content": "请对问题进行尽可能深入、周密的分步推理后再作答。"},
+            *history,
+        ]
+
     return StreamingResponse(
         _event_stream(
             conversation_id=conv.id,
@@ -81,7 +89,8 @@ async def stream_chat_endpoint(
             assistant_id=assistant_id,
             history=history,
             model=payload.model,
-            enable_deep_think=payload.enable_deep_think,
+            enable_deep_think=thinking_enabled,
+            reasoning_level=level or ("high" if thinking_enabled else "low"),
             enable_web_search=payload.enable_web_search,
         ),
         media_type="text/event-stream",
@@ -101,6 +110,7 @@ async def _event_stream(
     model: str,
     enable_deep_think: bool,
     enable_web_search: bool,
+    reasoning_level: str = "high",
 ):
     yield _sse(
         "meta",
@@ -109,6 +119,7 @@ async def _event_stream(
             "message_id": assistant_id,
             "model": model,
             "deep_think": enable_deep_think,
+            "reasoning_level": reasoning_level,
             "web_search": enable_web_search,
         },
     )
