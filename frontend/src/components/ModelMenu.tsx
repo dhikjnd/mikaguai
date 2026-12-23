@@ -49,17 +49,17 @@ export default function ModelMenu({
   return (
     <div ref={rootRef} className="relative">
       <button type="button" onClick={() => { setOpen((v) => !v); setSubmenu(null) }}
-        className="flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-gray-700 hover:bg-gray-100">
+        className="flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-[var(--sk-text)] hover:bg-[var(--sk-hover)]">
         {model === 'flash' && <Badge>1214</Badge>}
         <span>{MODEL_LABEL[model]}</span>
-        <span className="text-gray-500">{LEVEL_LABEL[reasoning]}</span>
+        <span className="text-[var(--sk-muted)]">{LEVEL_LABEL[reasoning]}</span>
         <Chevron open={open} />
       </button>
 
       {open && (
         <div className="absolute bottom-full right-0 z-30 mb-2 flex items-end gap-1.5">
           {submenu && (
-            <div className="w-56 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl">
+            <div className="w-56 rounded-2xl border border-[var(--sk-border)] bg-[var(--sk-popup-bg)] p-1.5 shadow-xl">
               {submenu === 'model' && (
                 <>
                   <Option selected={model === 'flash'} onClick={() => { onModelChange('flash'); setSubmenu(null); setOpen(false) }}>
@@ -89,7 +89,7 @@ export default function ModelMenu({
             </div>
           )}
 
-          <div className="w-72 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl">
+          <div className="w-72 rounded-2xl border border-[var(--sk-border)] bg-[var(--sk-popup-bg)] p-1.5 shadow-xl">
             <MenuRow label="模型" value={MODEL_LABEL[model]} badge={model === 'flash' ? '1214' : undefined}
               active={submenu === 'model'} onClick={() => toggleSub('model')} />
             <MenuRow label="推理等级" value={LEVEL_LABEL[reasoning]}
@@ -105,14 +105,14 @@ export default function ModelMenu({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] font-medium text-brand">{children}</span>
+    <span className="rounded-full bg-[var(--sk-chip-active-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sk-brand)]">{children}</span>
   )
 }
 
 function Chevron({ open }: { open: boolean }) {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round" className={`text-gray-400 transition-transform ${open ? '' : 'rotate-180'}`}>
+      strokeLinecap="round" strokeLinejoin="round" className={`text-[var(--sk-muted)] transition-transform ${open ? '' : 'rotate-180'}`}>
       <path d="M6 15l6-6 6 6" />
     </svg>
   )
@@ -124,14 +124,14 @@ function MenuRow({ label, value, badge, active, onClick }: {
   return (
     <button type="button" onClick={onClick}
       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition ${
-        active ? 'bg-gray-100' : 'hover:bg-gray-50'
+        active ? 'bg-[var(--sk-hover)]' : 'hover:bg-[var(--sk-hover)]'
       }`}>
-      <span className="font-medium text-gray-800">{label}</span>
-      <span className="flex items-center gap-1.5 text-gray-500">
+      <span className="font-medium text-[var(--sk-text)]">{label}</span>
+      <span className="flex items-center gap-1.5 text-[var(--sk-muted)]">
         {value}
         {badge && <Badge>{badge}</Badge>}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
+          strokeLinecap="round" strokeLinejoin="round" className="text-[var(--sk-muted)]">
           <path d="M9 6l6 6-6 6" />
         </svg>
       </span>
@@ -144,13 +144,13 @@ function Option({ selected, onClick, children }: {
 }) {
   return (
     <button type="button" onClick={onClick}
-      className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-gray-800 transition ${
-        selected ? 'bg-gray-100 font-medium' : 'hover:bg-gray-50'
+      className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[var(--sk-text)] transition ${
+        selected ? 'bg-[var(--sk-hover)] font-medium' : 'hover:bg-[var(--sk-hover)]'
       }`}>
       <span className="flex items-center gap-1.5">{children}</span>
       {selected && (
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-          strokeLinecap="round" strokeLinejoin="round" className="text-gray-700">
+          strokeLinecap="round" strokeLinejoin="round" className="text-[var(--sk-text)]">
           <path d="M5 13l4 4L19 7" />
         </svg>
       )}

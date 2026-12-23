@@ -25,37 +25,41 @@ export default function AuthPage({ onSuccess }: { onSuccess: (token: string) => 
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm border border-gray-100">
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="glass w-full max-w-sm rounded-2xl border border-[var(--sk-border)] bg-[var(--sk-panel)] p-8 shadow-xl">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-lg font-semibold text-white">D</div>
-          <h1 className="text-xl font-semibold text-gray-900">DeepSeek 聊天页面</h1>
-          <p className="mt-1 text-xs text-gray-500">流式对话 · 深度思考 · 联网搜索</p>
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--sk-user-bubble)] text-lg font-semibold text-white">D</div>
+          <h1 className="text-xl font-semibold text-[var(--sk-text)]">DeepSeek 聊天页面</h1>
+          <p className="mt-1 text-xs text-[var(--sk-muted)]">流式对话 · 深度思考 · 联网搜索</p>
         </div>
-        <div className="mb-5 flex rounded-lg bg-gray-100 p-1 text-sm">
+        <div className="mb-5 flex rounded-lg bg-[var(--sk-chip-bg)] p-1 text-sm">
           {(['login', 'register'] as const).map((m) => (
             <button key={m} type="button" onClick={() => { setMode(m); setError('') }}
-              className={`flex-1 rounded-md py-1.5 transition ${mode === m ? 'bg-white font-medium text-gray-900 shadow-sm' : 'text-gray-500'}`}>
+              className={`flex-1 rounded-md py-1.5 transition ${
+                mode === m
+                  ? 'bg-[var(--sk-panel)] font-medium text-[var(--sk-text)] shadow-sm'
+                  : 'text-[var(--sk-muted)]'
+              }`}>
               {m === 'login' ? '登录' : '注册'}
             </button>
           ))}
         </div>
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">用户名</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--sk-text-soft)]">用户名</label>
             <input value={username} onChange={(e) => setUsername(e.target.value)}
               required minLength={3} maxLength={32} placeholder="3–32 个字符"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-brand" />
+              className="w-full rounded-lg border border-[var(--sk-border)] bg-transparent px-3 py-2 text-sm text-[var(--sk-text)] outline-none placeholder:text-[var(--sk-muted)] focus:border-[var(--sk-brand)]" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">密码</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--sk-text-soft)]">密码</label>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
               required minLength={6} placeholder="至少 6 位"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-brand" />
+              className="w-full rounded-lg border border-[var(--sk-border)] bg-transparent px-3 py-2 text-sm text-[var(--sk-text)] outline-none placeholder:text-[var(--sk-muted)] focus:border-[var(--sk-brand)]" />
           </div>
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}
+          {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
           <button type="submit" disabled={busy}
-            className="w-full rounded-lg bg-brand py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50">
+            className="w-full rounded-lg bg-[var(--sk-user-bubble)] py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50">
             {busy ? '处理中…' : mode === 'login' ? '登录' : '注册并登录'}
           </button>
         </form>

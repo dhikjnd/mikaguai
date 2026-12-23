@@ -108,14 +108,14 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
   const chipClass = (active: boolean) =>
     `rounded-full border px-3 py-1 text-xs transition ${
       active
-        ? 'border-brand/40 bg-brand/10 font-medium text-brand'
-        : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+        ? 'border-[var(--sk-chip-active-border)] bg-[var(--sk-chip-active-bg)] font-medium text-[var(--sk-brand)]'
+        : 'border-[var(--sk-border)] bg-[var(--sk-chip-bg)] text-[var(--sk-muted)] hover:border-[var(--sk-brand)]'
     }`
 
   return (
-    <main className="flex h-full flex-1 flex-col bg-white">
-      <header className="flex h-12 shrink-0 items-center border-b border-gray-100 px-6">
-        <h2 className="max-w-lg truncate text-sm font-medium text-gray-800">
+    <main className="flex h-full flex-1 flex-col bg-[var(--sk-page)]">
+      <header className="flex h-12 shrink-0 items-center border-b border-[var(--sk-border-soft)] px-6">
+        <h2 className="max-w-lg truncate text-sm font-medium text-[var(--sk-text)]">
           {conversation?.title ?? 'DeepSeek'}
         </h2>
       </header>
@@ -125,8 +125,8 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
           {messages.length === 0 && (
             <div className="pt-28 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-xl font-semibold text-white">D</div>
-              <h3 className="text-lg font-medium text-gray-800">有什么可以帮你？</h3>
-              <p className="mt-1 text-xs text-gray-400">支持 Markdown 流式输出、深度思考与联网搜索</p>
+              <h3 className="text-lg font-medium text-[var(--sk-text)]">有什么可以帮你？</h3>
+              <p className="mt-1 text-xs text-[var(--sk-muted)]">支持 Markdown 流式输出、深度思考与联网搜索</p>
             </div>
           )}
           {messages.map((msg) => {
@@ -134,27 +134,27 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
             return (
               <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.role === 'user' ? (
-                  <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 text-sm text-white">
+                  <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[var(--sk-user-bubble)] px-4 py-2.5 text-sm text-white">
                     {msg.content}
                   </div>
                 ) : (
-                  <div className="w-full text-sm text-gray-800">
+                  <div className="w-full text-sm text-[var(--sk-text)]">
                     <SearchSources sources={msg.search_sources} available={msg.search_available} />
                     <ReasoningPanel content={msg.reasoning_content || ''} streaming={isStreamingThis} />
                     <MarkdownView content={msg.content} streaming={isStreamingThis} />
-                    {msg.model && <div className="mt-2 text-right text-[11px] text-gray-400">模型：{msg.model}</div>}
+                    {msg.model && <div className="mt-2 text-right text-[11px] text-[var(--sk-muted)]">模型：{msg.model}</div>}
                   </div>
                 )}
               </div>
             )
           })}
-          {error && <div className="rounded-lg bg-red-50 px-4 py-2 text-xs text-red-600">{error}</div>}
+          {error && <div className="rounded-lg bg-red-500/10 px-4 py-2 text-xs text-red-500">{error}</div>}
           <div ref={bottomRef} />
         </div>
       </div>
 
       <div className="shrink-0 px-6 pb-5 pt-2">
-        <div className="mx-auto max-w-3xl rounded-[22px] border border-gray-200 bg-white px-3.5 pb-3 pt-3 shadow-sm focus-within:border-brand">
+        <div className="glass mx-auto max-w-3xl rounded-[22px] border border-[var(--sk-border)] bg-[var(--sk-panel)] px-3.5 pb-3 pt-3 shadow-sm focus-within:border-[var(--sk-brand)]">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -164,12 +164,12 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
             rows={2}
             placeholder={conversation ? '发消息给 DeepSeek，/ 调用指令，@ 文件或对话' : '请先新建或选择一个会话'}
             disabled={!conversation}
-            className="w-full resize-none bg-transparent px-1 text-sm outline-none placeholder:text-gray-400 disabled:opacity-50"
+            className="w-full resize-none bg-transparent px-1 text-sm text-[var(--sk-text)] outline-none placeholder:text-[var(--sk-muted)] disabled:opacity-50"
           />
           <div className="flex items-center justify-between pt-1.5">
             <div className="flex items-center gap-2">
               <button type="button" onClick={onCreateConversation} title="新建会话"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-50 hover:text-gray-800">
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sk-border)] bg-[var(--sk-chip-bg)] text-[var(--sk-muted)] transition hover:text-[var(--sk-text)]">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
@@ -197,13 +197,13 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
               {streaming ? (
                 <button type="button" onClick={() => abortRef.current?.abort()}
                   title="停止生成"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:opacity-90">
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sk-user-bubble)] text-white hover:opacity-90">
                   <span className="block h-2.5 w-2.5 rounded-sm bg-white" />
                 </button>
               ) : (
                 <button type="button" onClick={() => void send()} disabled={!conversation || !input.trim()}
                   title="发送"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:opacity-90 disabled:opacity-40">
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sk-user-bubble)] text-white hover:opacity-90 disabled:opacity-40">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 19V5M5 12l7-7 7 7" />
                   </svg>
