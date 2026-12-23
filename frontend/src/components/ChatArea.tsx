@@ -15,8 +15,8 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [enableDeepThink, setEnableDeepThink] = useState(false)
-  const [model, setModel] = useState<ModelId>('flash')
   const [enableWebSearch, setEnableWebSearch] = useState(false)
+  const [model, setModel] = useState<ModelId>('flash')
   const [error, setError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -101,66 +101,50 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
     }
   }
 
+  const streamingId = assistantMsgId(messages)
+  const chipClass = (active: boolean) =>
+    `rounded-full border px-3 py-1 text-xs transition ${
+      active
+        ? 'border-brand/40 bg-brand/10 font-medium text-brand'
+        : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+    }`
+
   return (
-    <main className="flex h-full flex-1 flex-col bg-[#f7f8fa]">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
-        <h2 className="max-w-lg truncate text-sm font-medium text-gray-900">
-          {conversation?.title ?? '选择一个会话开始对话'}
+    <main className="flex h-full flex-1 flex-col bg-white">
+      <header className="flex h-12 shrink-0 items-center border-b border-gray-100 px-6">
+        <h2 className="max-w-lg truncate text-sm font-medium text-gray-800">
+          {conversation?.title ?? 'DeepSeek'}
         </h2>
-        <div className="flex items-center gap-2">
-          <select value={model} onChange={(e) => setModel(e.target.value as ModelId)}
-            aria-label="模型切换"
-            className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 outline-none focus:border-brand">
-            <option value="flash">flash</option>
-            <option value="v4 Pro">v4 Pro</option>
-          </select>
-          <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
-          className={`rounded-full border px-3 py-1 text-xs transition ${
-            enableDeepThink
-              ? 'border-brand bg-brand/10 font-medium text-brand'
-              : 'border-gray-200 text-gray-500 hover:border-gray-300'
-          }`}>
-          深度思考 {enableDeepThink ? '开' : '关'}
-          </button>
-          <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
-            className={`rounded-full border px-3 py-1 text-xs transition ${
-              enableWebSearch
-                ? 'border-brand bg-brand/10 font-medium text-brand'
-                : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}>
-            联网搜索 {enableWebSearch ? '开' : '关'}
-          </button>
-        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
-        <div className="mx-auto max-w-3xl space-y-6">
+        <div className="mx-auto max-w-3xl space-y-7">
           {messages.length === 0 && (
-            <div className="pt-24 text-center">
+            <div className="pt-28 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-xl font-semibold text-white">D</div>
               <h3 className="text-lg font-medium text-gray-800">有什么可以帮你？</h3>
-              <p className="mt-1 text-xs text-gray-500">支持 Markdown 流式输出</p>
+              <p className="mt-1 text-xs text-gray-400">支持 Markdown 流式输出、深度思考与联网搜索</p>
             </div>
           )}
-          {messages.map((msg) => (
-            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              {msg.role === 'user' ? (
-                <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 text-sm text-white">
-                  {msg.content}
-                </div>
-              ) : (
-                <div className="max-w-[92%] rounded-2xl rounded-bl-sm border border-gray-100 bg-white px-5 py-3.5 shadow-sm">
-                  <SearchSources sources={msg.search_sources} available={msg.search_available} />
-                  <ReasoningPanel
-                    content={msg.reasoning_content || ''}
-                    streaming={streaming && msg.id === assistantMsgId(messages)}
-                  />
-                  <MarkdownView content={msg.content} streaming={streaming && msg.id === assistantMsgId(messages)} />
-                  {msg.model && <div className="mt-2 text-right text-[11px] text-gray-400">模型：{msg.model}</div>}
-                </div>
-              )}
-            </div>
-          ))}
+          {messages.map((msg) => {
+            const isStreamingThis = streaming && msg.id === streamingId
+            return (
+              <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                {msg.role === 'user' ? (
+                  <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 text-sm text-white">
+                    {msg.content}
+                  </div>
+                ) : (
+                  <div className="w-full text-sm text-gray-800">
+                    <SearchSources sources={msg.search_sources} available={msg.search_available} />
+                    <ReasoningPanel content={msg.reasoning_content || ''} streaming={isStreamingThis} />
+                    <MarkdownView content={msg.content} streaming={isStreamingThis} />
+                    {msg.model && <div className="mt-2 text-right text-[11px] text-gray-400">模型：{msg.model}</div>}
+                  </div>
+                )}
+              </div>
+            )
+          })}
           {error && <div className="rounded-lg bg-red-50 px-4 py-2 text-xs text-red-600">{error}</div>}
           <div ref={bottomRef} />
         </div>
@@ -179,18 +163,40 @@ export default function ChatArea({ conversation, onConversationTouched }: Props)
             disabled={!conversation}
             className="w-full resize-none bg-transparent px-1 text-sm outline-none disabled:opacity-50"
           />
-          <div className="flex justify-end pt-1">
-            {streaming ? (
-              <button type="button" onClick={() => abortRef.current?.abort()}
-                className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-200">
-                停止生成
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setEnableDeepThink((v) => !v)}
+                className={chipClass(enableDeepThink)}>
+                深度思考{enableDeepThink ? '（开）' : ''}
               </button>
-            ) : (
-              <button type="button" onClick={() => void send()} disabled={!conversation || !input.trim()}
-                className="rounded-lg bg-brand px-4 py-1.5 text-xs font-medium text-white hover:opacity-95 disabled:opacity-40">
-                发送
+              <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
+                className={chipClass(enableWebSearch)}>
+                联网搜索{enableWebSearch ? '（开）' : ''}
               </button>
-            )}
+            </div>
+            <div className="flex items-center gap-2">
+              <select value={model} onChange={(e) => setModel(e.target.value as ModelId)}
+                aria-label="模型切换"
+                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 outline-none focus:border-brand">
+                <option value="flash">DeepSeek Flash ∨</option>
+                <option value="v4 Pro">DeepSeek V4 Pro ∨</option>
+              </select>
+              {streaming ? (
+                <button type="button" onClick={() => abortRef.current?.abort()}
+                  title="停止生成"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700 text-white hover:bg-gray-800">
+                  <span className="block h-2.5 w-2.5 rounded-sm bg-white" />
+                </button>
+              ) : (
+                <button type="button" onClick={() => void send()} disabled={!conversation || !input.trim()}
+                  title="发送"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:opacity-90 disabled:opacity-40">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

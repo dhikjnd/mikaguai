@@ -30,7 +30,7 @@ export default function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
+    <aside className="flex h-full w-56 shrink-0 flex-col border-r border-gray-100 bg-[#f7f8fa]">
       <div className="p-3">
         <button onClick={onCreate}
           className="w-full rounded-lg border border-brand/30 bg-brand/5 py-2 text-sm font-medium text-brand hover:bg-brand/10">
