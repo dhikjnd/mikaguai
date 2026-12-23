@@ -1,6 +1,6 @@
 """SSE 流式对话主链路：落库用户消息 → 可选联网检索 → 转发上游流 → 落库助手回复。"""
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,6 +22,18 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 def _now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+_WEEKDAYS = ("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
+
+
+def _current_date_prompt() -> str:
+    beijing = datetime.now(timezone(timedelta(hours=8)))
+    return (
+        f"当前北京时间：{beijing:%Y年%m月%d日} {_WEEKDAYS[beijing.weekday()]} {beijing:%H:%M}。"
+        "回答涉及今天/昨天/明天、星期、节气、日期或时效信息时，一律以该时间为准；"
+        "若搜索结果或历史消息中出现与此不一致的旧日期，以系统当前时间为准并说明。"
+    )
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:
@@ -72,7 +84,10 @@ async def stream_chat_endpoint(
         .order_by(Message.id.asc())
         .limit(21)
     ).all()
-    history = [{"role": m.role, "content": m.content} for m in rows if m.content.strip()]
+    history = [
+        {"role": "system", "content": _current_date_prompt()},
+        *[{"role": m.role, "content": m.content} for m in rows if m.content.strip()],
+    ]
 
     level = payload.reasoning_level
     thinking_enabled = payload.enable_deep_think if level is None else level in ("high", "max")
@@ -140,6 +155,7 @@ async def _event_stream(
                         "以下是本轮实时联网检索到的结果，视为权威实时信息（包括实时天气数据）。"
                         "请直接依据这些结果回答用户问题，并在对应句末用 [1]、[2] 等标注引用来源；"
                         "不要否认自己已联网检索，也不要说没有联网或天气查询能力；"
+                        "若搜索结果片段里的日期/星期与系统当前北京时间不一致，以系统当前日期为准，不要沿用旧日期；"
                         "仅当所有结果与问题确实无关时，才说明检索结果不足以回答。\n" + context
                     ),
                 },
