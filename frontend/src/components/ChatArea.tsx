@@ -174,6 +174,12 @@ export default function ChatArea({ conversation, onConversationTouched, onCreate
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
+              <button type="button"
+                onClick={() => setReasoning((r) => (r === 'low' ? 'high' : 'low'))}
+                title={`推理等级：${reasoning}`}
+                className={chipClass(reasoning !== 'low')}>
+                深度思考{reasoning !== 'low' ? '（开）' : ''}
+              </button>
               <button type="button" onClick={() => setEnableWebSearch((v) => !v)}
                 className={chipClass(enableWebSearch)}>
                 联网搜索{enableWebSearch ? '（开）' : ''}
