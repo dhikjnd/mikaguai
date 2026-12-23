@@ -28,7 +28,8 @@ class MockHandler(BaseHTTPRequestHandler):
         model = body.get("model", "")
         enable_think = "thinking" in body or "reasoner" in model
         has_search = any(
-            m.get("role") == "system" and "联网搜索结果" in m.get("content", "")
+            m.get("role") == "system"
+            and ("联网搜索结果" in m.get("content", "") or "实时联网检索" in m.get("content", ""))
             for m in body.get("messages", [])
         )
         self.send_response(200)
