@@ -10,9 +10,9 @@
 │   ├── SPEC.md          规格设计文件
 │   ├── PLAN.md          计划文档
 │   └── GITFLOW.md       GitFlow 与 Agent 协作约束
-├── backend/             FastAPI 后端（待实现）
-├── frontend/            React 前端（待实现）
-├── docker-compose.yml   三容器编排（待实现）
+├── backend/             FastAPI 后端 + Dockerfile
+├── frontend/            React 前端 + Dockerfile + nginx.conf
+├── docker-compose.yml   三容器编排（frontend / backend / mysql）
 ├── .env.example         环境变量模板
 └── .gitignore
 ```
@@ -35,12 +35,24 @@ cp .env.example .env
 | `JWT_SECRET` | JWT 签名密钥 |
 | `MYSQL_ROOT_PASSWORD` / `MYSQL_DATABASE` | 数据库口令与库名 |
 
-## 运行方式（代码完成后）
+## 运行方式
 
 ```bash
-docker compose up --build
-# 前端 http://localhost:8080
+# 一键启动前端、后端、MySQL 三个容器
+docker compose up --build -d
+# 访问 http://localhost:8080
 ```
+
+本地开发模式（不启容器）：
+
+```bash
+# 后端（需本地 MySQL 8 与 .env）
+backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --reload
+# 前端（Vite 代理 /api 到 127.0.0.1:8000）
+cd frontend && npm run dev
+```
+
+测试：`backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v`
 
 ## 开发规范
 
