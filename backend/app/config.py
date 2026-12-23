@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     SEARCH_API_KEY: str = ""
     SEARCH_API_URL: str = ""
 
-    JWT_SECRET: str = "replace_with_a_random_secret"
+    JWT_SECRET: str = "dev_only_change_this_jwt_secret_32bytes_min"
     JWT_EXPIRE_DAYS: int = 7
 
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:8080,http://127.0.0.1:8080"
