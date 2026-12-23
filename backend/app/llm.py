@@ -34,17 +34,17 @@ async def stream_chat(
         "messages": history,
         "stream": True,
     }
-    if enable_deep_think:
-        payload["thinking"] = {"type": "enabled"}
+    payload["thinking"] = {"type": "enabled" if enable_deep_think else "disabled"}
 
     timeout = httpx.Timeout(120.0, connect=10.0)
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(url, headers=headers, json=payload)
-            # 部分旧版模型不支持 thinking 参数：回退到 reasoning 模型
-            if resp.status_code == 400 and enable_deep_think:
+            # 部分旧版模型不支持 thinking 参数：去掉参数重试，深度思考时回退到 reasoning 模型
+            if resp.status_code == 400 and "thinking" in payload:
                 payload.pop("thinking", None)
-                payload["model"] = settings.DEEPSEEK_MODEL_V4_PRO
+                if enable_deep_think:
+                    payload["model"] = settings.DEEPSEEK_MODEL_V4_PRO
                 resp = await client.post(url, headers=headers, json=payload)
             if resp.status_code >= 400:
                 raise UpstreamError(f"DeepSeek 接口返回 {resp.status_code}: {_sanitize(resp.text)}")

@@ -27,8 +27,8 @@ class Settings(BaseSettings):
 
     DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
-    DEEPSEEK_MODEL_FLASH: str = "deepseek-chat"
-    DEEPSEEK_MODEL_V4_PRO: str = "deepseek-reasoner"
+    DEEPSEEK_MODEL_FLASH: str = "deepseek-flash"
+    DEEPSEEK_MODEL_V4_PRO: str = "deepseek-v4-pro"
 
     SEARCH_API_KEY: str = ""
     SEARCH_API_URL: str = ""
